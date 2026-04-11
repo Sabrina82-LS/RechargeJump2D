@@ -1,4 +1,5 @@
 using UnityEngine;
+using TMPro;
 using System.Collections;
 
 public class Enemy : MonoBehaviour
@@ -12,6 +13,9 @@ public class Enemy : MonoBehaviour
     public int maxHealth = 30;
     public int stompDamage = 10;
 
+    [Header("Reward")]
+    public int scoreReward = 30;
+
     [Header("Bounce")]
     public float bounceForce = 8f;
 
@@ -20,6 +24,9 @@ public class Enemy : MonoBehaviour
 
     [Header("Hit Control")]
     public float hitCooldown = 0.3f;
+
+    [Header("UI")]
+    public TextMeshProUGUI enemyHealthText;
 
     private Transform target;
     private Animator anim;
@@ -32,7 +39,9 @@ public class Enemy : MonoBehaviour
         target = pointB;
         anim = GetComponent<Animator>();
         currentHealth = maxHealth;
+
         FaceRight();
+        UpdateHealthUI();
     }
 
     void Update()
@@ -43,14 +52,12 @@ public class Enemy : MonoBehaviour
         if (pointA == null || pointB == null)
             return;
 
-        // Move between patrol points
         transform.position = Vector2.MoveTowards(
             transform.position,
             target.position,
             speed * Time.deltaTime
         );
 
-        // Change direction when reaching a point
         if (Vector2.Distance(transform.position, target.position) <= 0.05f)
         {
             if (target == pointB)
@@ -79,15 +86,12 @@ public class Enemy : MonoBehaviour
         if (player == null)
             return;
 
-        // Check if player is above the enemy and falling
         bool playerIsAbove = player.transform.position.y > transform.position.y + 0.2f;
         bool playerIsFalling = player.GetVerticalVelocity() <= 0f;
 
         if (playerIsAbove && playerIsFalling)
         {
             TakeStompDamage();
-
-            // Make player bounce after stomping enemy
             player.Bounce(bounceForce);
         }
     }
@@ -96,6 +100,13 @@ public class Enemy : MonoBehaviour
     {
         canBeHit = false;
         currentHealth -= stompDamage;
+
+        if (currentHealth < 0)
+        {
+            currentHealth = 0;
+        }
+
+        UpdateHealthUI();
 
         if (anim != null && !string.IsNullOrEmpty(hitTriggerName))
         {
@@ -117,7 +128,26 @@ public class Enemy : MonoBehaviour
     void Die()
     {
         isDead = true;
+
+        if (Player.instance != null)
+        {
+            Player.instance.AddScore(scoreReward);
+        }
+
+        if (enemyHealthText != null)
+        {
+            enemyHealthText.text = "Enemy HP: 0";
+        }
+
         Destroy(gameObject, 0.15f);
+    }
+
+    void UpdateHealthUI()
+    {
+        if (enemyHealthText != null)
+        {
+            enemyHealthText.text = "Enemy HP: " + currentHealth;
+        }
     }
 
     void FaceRight()

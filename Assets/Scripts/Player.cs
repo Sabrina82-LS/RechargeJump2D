@@ -169,6 +169,12 @@ public class Player : MonoBehaviour
         }
     }
 
+    public void AddScore(int amount)
+    {
+        totalScore += amount;
+        UpdateScoreText();
+    }
+
     public void CollectGem(int scoreValue)
     {
         totalScore += scoreValue;
